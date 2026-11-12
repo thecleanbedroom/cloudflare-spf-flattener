@@ -100,10 +100,17 @@ class ZoneFlattener
     protected function txtRemoveQuotes(string $content): string
     {
         $content = trim($content);
-        if (substr($content, 0, 1) === '"' && substr($content, -1) === '"') {
+        if (substr($content, 0, 1) !== '"' || substr($content, -1) !== '"') {
+            return $content;
+        }
+
+        // TXT values over 255 chars are stored as several quoted strings ("abc" "def"), which must be joined
+        $string = '"((?:[^"\\\\]|\\\\.)*)"';
+        if (!preg_match('/^' . $string . '(?:\s+' . $string . ')*$/s', $content)) {
             return substr($content, 1, -1);
         }
-        return $content;
+        preg_match_all('/' . $string . '/s', $content, $matches);
+        return implode('', array_map('stripslashes', $matches[1]));
     }
 
     protected function splitSpfStub(string $beginsWith = 'v=spfmaster', int $charsMax = 2048, string $pattern = 'spf#'): array
