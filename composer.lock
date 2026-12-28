@@ -4,7 +4,7 @@
     "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
     "This file is @generated automatically"
   ],
-  "content-hash": "e023a0d6c57ff6181a7076bf7356eef6",
+  "content-hash": "0c076c51870bc129154b6e30e11d8f23",
   "packages": [
     {
       "name": "cloudflare/sdk",
@@ -390,12 +390,12 @@
       "version": "v0.1.0",
       "source": {
         "type": "git",
-        "url": "https://github.com/midweste/spf-lib-flattener.git",
+        "url": "https://github.com/thecleanbedroom/spf-lib-flattener.git",
         "reference": "3adfd742d049546d480416b319797214f41ed299"
       },
       "dist": {
         "type": "zip",
-        "url": "https://api.github.com/repos/midweste/spf-lib-flattener/zipball/3adfd742d049546d480416b319797214f41ed299",
+        "url": "https://api.github.com/repos/thecleanbedroom/spf-lib-flattener/zipball/3adfd742d049546d480416b319797214f41ed299",
         "reference": "3adfd742d049546d480416b319797214f41ed299",
         "shasum": ""
       },
@@ -3426,7 +3426,7 @@
   "prefer-stable": true,
   "prefer-lowest": false,
   "platform": {
-    "php": ">=7.2.5"
+    "php": ">=8.3"
   },
   "platform-dev": {},
   "plugin-api-version": "2.9.0"
