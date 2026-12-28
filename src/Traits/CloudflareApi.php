@@ -6,34 +6,26 @@ namespace CloudflareSpf\Traits;
 
 use Cloudflare\API\Adapter\Guzzle;
 use Cloudflare\API\Auth\APIToken;
-use Cloudflare\API\Endpoints\DNS;
-use Cloudflare\API\Endpoints\Zones;
+use CloudflareSpf\CloudflareAdapter;
+use CloudflareSpf\CloudflareDns;
 
 trait CloudflareApi
 {
-    abstract function getApiToken(): string;
+    /** @var CloudflareDns|null */
+    private $cloudflare;
+
+    abstract protected function getApiToken(): string;
 
     public function getApiAdapter(): Guzzle
     {
-        return new Guzzle(new APIToken($this->getApiToken()));
+        return new CloudflareAdapter(new APIToken($this->getApiToken()));
     }
 
-    protected function getApiZones(): Zones
+    protected function cloudflare(): CloudflareDns
     {
-        return new Zones($this->getApiAdapter());
-    }
-
-    protected function getApiZoneId(string $zone): string
-    {
-        $zone = $this->getApiZones()->listZones($zone);
-        if (count($zone->result) === 0 || !isset($zone->result[0]->id)) {
-            throw new \Exception('No zone found using this api token for domain ' . $zone);
+        if ($this->cloudflare === null) {
+            $this->cloudflare = new CloudflareDns($this->getApiAdapter());
         }
-        return $zone->result[0]->id;
-    }
-
-    protected function getApiDns(): DNS
-    {
-        return new DNS($this->getApiAdapter());
+        return $this->cloudflare;
     }
 }

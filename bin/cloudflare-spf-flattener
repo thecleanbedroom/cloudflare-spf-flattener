@@ -1,9 +1,10 @@
-<?php
 #!/usr/bin/env php
+<?php
 
 namespace CloudflareSpf;
 
-require __DIR__ . '/../vendor/autoload.php';
+// Composer sets the path when this package is installed as a dependency
+require $GLOBALS['_composer_autoload_path'] ?? __DIR__ . '/../vendor/autoload.php';
 
 use Symfony\Component\Console\Application;
 use CloudflareSpf\Command\{AccountFlatten, ZoneFlatten};

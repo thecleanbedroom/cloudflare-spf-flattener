@@ -3,7 +3,7 @@
   "zones": {
     "excluded": [
       "excluded-one.com",
-      "excluded-two.com",
+      "excluded-two.com"
     ],
     "order": ["first-domain.com", "second-domain.com"]
   },

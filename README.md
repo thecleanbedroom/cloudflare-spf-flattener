@@ -1,6 +1,8 @@
 # Cloudflare SPF (Sender Policy Framework) Flattening/Splitting Library
 
-# No tests yet - Use at your own risk!
+# Use at your own risk!
+
+Run the tests with `composer test`. They use an in-memory stand-in for the Cloudflare API.
 
 Extension of the wonderful? SPF-LIB-FLATTENER by me (https://github.com/midweste/spf-lib-flattener) and SPF-LIB library by mlocati (https://github.com/mlocati/spf-lib)
 
@@ -35,7 +37,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 $apiToken = 'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
 $account = new AccountFlattener($apiToken);
-$account->addExclude('excluded-domain.com')->addOrder('primary-domain.com')->flatten();
+$account->addExcluded('excluded-domain.com')->addOrder('primary-domain.com')->flatten();
 
 ```
 
@@ -59,9 +61,11 @@ $zone->flatten();
 Copy the settings.json.example and fill in the stubs
 
 - Most settings pretty self explanatory
-- Ordering is there if you need to set a specific order (one domain uses include of another). Haven't tested the TTL to see if they if changes made to the first domain are reflected on the other quite yet, that't the point though.
+- Every excluded zone must exist in the account. An unknown name stops the run before anything is changed, so a typo cannot expose the zone it was meant to protect.
+- Ordering is there if you need to set a specific order (one domain uses include of another). The second domain reads the first one through public DNS, which can still show the old value, so it may need a second run.
 - Email log_level is the minimum level you want notification for, generally error is fine. Change to "debug" to be notified every time.
-- SSL is one of: none, tls, ssl (uses phpmailer)
+- SSL is one of: none, tls, ssl (uses phpmailer). "none" sends the mail and the password unencrypted.
+- Set notifications enabled to false to send no mail. Both commands use the notification settings.
 
 ```json
 {
@@ -101,30 +105,31 @@ php bin/cloudflare-spf-flattener account:flatten /path/to/settings.json
 php bin/cloudflare-spf-flattener zone:flatten /path/to/settings.json example.com
 ```
 
+### Showing the changes without making them
+
+Both commands accept `--dry-run`:
+
+```bash
+php bin/cloudflare-spf-flattener zone:flatten /path/to/settings.json example.com --dry-run
+```
+
+In code, call `setDryRun(true)` before `flatten()`.
+
 ### Output of CLI
 
 ```
 NOTICE: Start account spf flattening
 NOTICE: Started splitting SPF records for first-domain.com
-INFO: Adding/Updating record for spf1.first-domain.com
-DEBUG: No change needed for spf1.first-domain.com
-INFO: Adding/Updating record for spf2.first-domain.com
-DEBUG: No change needed for spf2.first-domain.com
-INFO: Adding/Updating record for first-domain.com
-DEBUG: No change needed for first-domain.com
+NOTICE: Creating spf1.first-domain.com with [v=spf1 ip4:1.2.3.4]
+NOTICE: Updating first-domain.com from [v=spf1 mx -all] to [v=spf1 mx include:spf1.first-domain.com -all]
 NOTICE: Finished splitting SPF records for first-domain.com
 NOTICE: Started splitting SPF records for second-domain.com
-INFO: Adding/Updating record for spf1.second-domain.com
-DEBUG: No change needed for spf1.second-domain.com
-INFO: Adding/Updating record for spf2.second-domain.com
-DEBUG: No change needed for spf2.second-domain.com
-INFO: Adding/Updating record for second-domain.com
-DEBUG: No change needed for second-domain.com
-NOTICE: Finished splitting SPF records for first-domain.com
-WARNING: Excluded excluded-one.com.  Skipping
-WARNING: Excluded excluded-two.com.  Skipping
+NOTICE: No Stub SPF record found using v=spfmaster for domain second-domain.com
+INFO: Excluded excluded-one.com.  Skipping
 NOTICE: Finished account spf flattening
 ```
+
+All changes of a zone are sent in one request, so either all of them are made or none. A zone that fails is reported and the other zones still run, but the command ends with an error.
 
 ## Do you want to really say thank you?
 

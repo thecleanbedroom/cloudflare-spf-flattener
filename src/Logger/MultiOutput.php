@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace CloudflareSpf\Logger;
 
 use Psr\Log\AbstractLogger;
@@ -27,26 +29,12 @@ class MultiOutput extends AbstractLogger
         $this->loggers[] = $logger;
     }
 
-    protected function format(string $level, string $message, array $context = []): string
-    {
-        $messageContext = '';
-        if (!empty($context)) {
-            $messageContext = json_encode($context);
-            if (false === $messageContext) {
-                $messageContext = json_encode(['message' => 'Failed to encode context']);
-            }
-        }
-
-        $template = '%s: %s %s';
-        $message = sprintf($template, strtoupper($level), $message, $messageContext);
-        return $message;
-    }
-
     public function log($level, $message, array $context = []): void
     {
         // Output to all outputs
         foreach ($this->outputs as $output) {
-            $output->writeln($this->format($level, $message, $context));
+            // messages contain DNS content, which must not be read as console markup
+            $output->writeln(LogLine::format($level, (string) $message, $context), OutputInterface::OUTPUT_RAW);
         }
 
         // Log to all loggers

@@ -4,77 +4,142 @@ declare(strict_types=1);
 
 namespace CloudflareSpf\Command;
 
+use CloudflareSpf\Logger\Email;
+use CloudflareSpf\Logger\MultiOutput;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\RuntimeException;
-use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\{InputArgument, InputInterface, InputOption};
+use Symfony\Component\Console\Output\OutputInterface;
 
+/**
+ * Loads the settings, sets up logging and reports failures; each command only does its own flattening
+ */
 abstract class AbstractCommand extends Command
 {
-    protected $logger;
+    private const CHANNELS = ['email' => Email::class];
 
-    protected function getApiToken(InputInterface $input): string
+    /**
+     * @param array $settings decoded settings file
+     */
+    abstract protected function flatten(InputInterface $input, array $settings, LoggerInterface $logger): void;
+
+    protected function configure(): void
     {
-        $apiToken = false;
-        $settings = $this->getSettings($input);
-
-        if (!isset($settings['api_token'])) {
-            throw new RuntimeException('api_token not found in settings JSON file.');
-        }
-        $apiToken = $settings['api_token'];
-
-        if (!is_string($apiToken) || empty($apiToken)) {
-            throw new RuntimeException('api_token provided is empty or not a string.');
-        }
-        return $apiToken;
+        $this
+            ->addArgument('settings-json', InputArgument::REQUIRED, 'Path to the settings JSON file')
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Show the changes without making them')
+        ;
     }
 
-    protected function getSettings(InputInterface $input): array
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $settingsPath = $input->getArgument('settings-json');
-        if (!is_readable($settingsPath)) {
+        $logger = new MultiOutput([$output]);
+        $channels = [];
+        $status = Command::SUCCESS;
+        try {
+            $settingsPath = $input->getArgument('settings-json');
+            $settings = $this->loadSettings($settingsPath);
+            foreach ($this->createChannels($settings) as $channel) {
+                $logger->addLogger($channel);
+                $channels[] = $channel;
+            }
+            $lock = $this->lock($settingsPath);
+            $this->flatten($input, $settings, $logger);
+        } catch (\Throwable $e) {
+            $logger->critical(sprintf('%s in %s on %d %s', $e->getMessage(), $e->getFile(), $e->getLine(), PHP_EOL . $e->getTraceAsString()));
+            $status = Command::FAILURE;
+        }
+
+        foreach ($channels as $channel) {
+            try {
+                $channel->flush();
+            } catch (\Throwable $e) {
+                $logger->error('Notification failed: ' . $e->getMessage());
+                $status = Command::FAILURE;
+            }
+        }
+        return $status;
+    }
+
+    private function loadSettings(string $path): array
+    {
+        if (!is_readable($path)) {
             throw new RuntimeException('Settings JSON file is not readable or does not exist.');
         }
 
-        $settings = json_decode(file_get_contents($settingsPath), true);
+        $settings = json_decode(file_get_contents($path), true);
         if (json_last_error() !== JSON_ERROR_NONE) {
             throw new RuntimeException('Error decoding JSON from settings file: ' . json_last_error_msg());
+        }
+        if (!is_array($settings)) {
+            throw new RuntimeException('Settings JSON file must contain an object.');
         }
         return $settings;
     }
 
-    protected function getNotificationChannels(InputInterface $input): array
+    /**
+     * Two runs at the same time could both create the same record
+     *
+     * @return resource the lock is held for as long as this is referenced
+     */
+    private function lock(string $settingsPath)
     {
-        $settings = $this->getSettings($input);
-        if (!empty($settings['notifications']['channels']) && is_array($settings['notifications']['channels'])) {
-            return $settings['notifications']['channels'];
+        $file = fopen($settingsPath, 'r');
+        if (!flock($file, LOCK_EX | LOCK_NB)) {
+            throw new RuntimeException('Another run with this settings file is still active.');
         }
-        return [];
+        return $file;
     }
 
-    protected function getNotificationChannelSettings(InputInterface $input, string $channel): array
+    /**
+     * @return Email[]
+     */
+    private function createChannels(array $settings): array
     {
-        $settings = $this->getSettings($input);
-        if (!empty($settings['notifications']['settings'][$channel]) && is_array($settings['notifications']['settings'][$channel])) {
-            return $settings['notifications']['settings'][$channel];
+        $notifications = $settings['notifications'] ?? [];
+        $enabled = $notifications['enabled'] ?? true;
+        if (!is_bool($enabled)) {
+            throw new RuntimeException('notifications.enabled in settings JSON file must be true or false.');
         }
-        return [];
+        if (!$enabled) {
+            return [];
+        }
+
+        $channels = [];
+        foreach ($this->getNames($notifications, 'channels') as $name) {
+            $class = self::CHANNELS[strtolower($name)] ?? null;
+            if ($class === null) {
+                throw new RuntimeException('Unknown notification channel: ' . $name);
+            }
+            $channels[] = new $class($notifications['settings'][$name] ?? []);
+        }
+        return $channels;
     }
 
-    protected function getZoneExclusions(InputInterface $input): array
+    protected function getApiToken(array $settings): string
     {
-        $settings = $this->getSettings($input);
-        if (!empty($settings['zones']['excluded']) && is_array($settings['zones']['excluded'])) {
-            return $settings['zones']['excluded'];
+        $apiToken = $settings['api_token'] ?? null;
+        if (!is_string($apiToken) || $apiToken === '') {
+            throw new RuntimeException('api_token in settings JSON file is missing, empty or not a string.');
         }
-        return [];
+        return $apiToken;
     }
 
-    protected function getZoneOrdering(InputInterface $input): array
+    /**
+     * Get an optional list of names from a section of the settings
+     */
+    protected function getNames(array $section, string $key): array
     {
-        $settings = $this->getSettings($input);
-        if (!empty($settings['zones']['order']) && is_array($settings['zones']['order'])) {
-            return $settings['zones']['order'];
+        $names = $section[$key] ?? [];
+        if (!is_array($names) || array_filter($names, [$this, 'isName']) !== $names) {
+            throw new RuntimeException(sprintf('%s in settings JSON file must be a list of names.', $key));
         }
-        return [];
+        return $names;
+    }
+
+    private function isName($name): bool
+    {
+        return is_string($name) && trim($name) !== '';
     }
 }
