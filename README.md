@@ -115,6 +115,14 @@ php bin/cloudflare-spf-flattener zone:flatten /path/to/settings.json example.com
 
 In code, call `setDryRun(true)` before `flatten()`.
 
+### Trying again after a failure
+
+Both commands accept `--retry`: a run that fails is repeated once after 5 minutes, so a short network or DNS outage sends no error mail. Meant for cron jobs:
+
+```bash
+php bin/cloudflare-spf-flattener account:flatten /path/to/settings.json --retry
+```
+
 ### Output of CLI
 
 ```

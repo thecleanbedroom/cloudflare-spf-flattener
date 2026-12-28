@@ -6,6 +6,7 @@ namespace CloudflareSpf\Command;
 
 use CloudflareSpf\CloudflareDns;
 use CloudflareSpf\Logger\Email;
+use CloudflareSpf\Logger\ErrorsAsNotices;
 use CloudflareSpf\Logger\MultiOutput;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command;
@@ -19,6 +20,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 abstract class AbstractCommand extends Command
 {
     private const CHANNELS = ['email' => Email::class];
+    // long enough for a short network or DNS outage to pass
+    private const RETRY_MINUTES = 5;
 
     protected ?CloudflareDns $cloudflare;
 
@@ -41,6 +44,7 @@ abstract class AbstractCommand extends Command
         $this
             ->addArgument('settings-json', InputArgument::REQUIRED, 'Path to the settings JSON file')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Show the changes without making them')
+            ->addOption('retry', null, InputOption::VALUE_NONE, sprintf('Try once more after %d minutes if the run fails', self::RETRY_MINUTES))
         ;
     }
 
@@ -57,7 +61,11 @@ abstract class AbstractCommand extends Command
                 $channels[] = $channel;
             }
             $lock = $this->lock($settingsPath);
-            $this->flatten($input, $settings, $logger);
+            if ($input->getOption('retry')) {
+                $this->flattenWithRetry($input, $settings, $logger);
+            } else {
+                $this->flatten($input, $settings, $logger);
+            }
         } catch (\Throwable $e) {
             $logger->critical(sprintf('%s in %s on %d %s', $e->getMessage(), $e->getFile(), $e->getLine(), PHP_EOL . $e->getTraceAsString()));
             $status = Command::FAILURE;
@@ -72,6 +80,22 @@ abstract class AbstractCommand extends Command
             }
         }
         return $status;
+    }
+
+    private function flattenWithRetry(InputInterface $input, array $settings, LoggerInterface $logger): void
+    {
+        try {
+            $this->flatten($input, $settings, new ErrorsAsNotices($logger));
+        } catch (\Throwable $e) {
+            $logger->notice(sprintf('Run failed, trying again in %d minutes: %s', self::RETRY_MINUTES, $e->getMessage()));
+            $this->wait(self::RETRY_MINUTES * 60);
+            $this->flatten($input, $settings, $logger);
+        }
+    }
+
+    protected function wait(int $seconds): void
+    {
+        sleep($seconds);
     }
 
     private function loadSettings(string $path): array

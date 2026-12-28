@@ -32,6 +32,11 @@ class AbstractCommandTest extends TestCase
             public $error = '';
             /** @var bool|null */
             public $othersCanStart;
+            /** @var string[] messages of the attempts that fail, in order */
+            public $failures = [];
+            /** @var int[] */
+            public $waits = [];
+            public $attempts = 0;
 
             protected function flatten(InputInterface $input, array $settings, LoggerInterface $logger): void
             {
@@ -40,6 +45,18 @@ class AbstractCommandTest extends TestCase
                 if ($this->error !== '') {
                     $logger->error($this->error);
                 }
+                $this->attempts++;
+                $failure = array_shift($this->failures);
+                if ($failure !== null) {
+                    $logger->error('zone: ' . $failure);
+                    throw new \RuntimeException($failure);
+                }
+                $logger->warning('leftover');
+            }
+
+            protected function wait(int $seconds): void
+            {
+                $this->waits[] = $seconds;
             }
         };
     }
@@ -49,9 +66,9 @@ class AbstractCommandTest extends TestCase
         $this->deleteSettingsFile();
     }
 
-    private function execute($settings): CommandTester
+    private function execute($settings, array $arguments = []): CommandTester
     {
-        return $this->runCommand($this->command, $settings);
+        return $this->runCommand($this->command, $settings, $arguments);
     }
 
     private function assertFails(string $message, $settings): void
@@ -122,6 +139,48 @@ class AbstractCommandTest extends TestCase
 
         $this->assertFails('Notification failed: Message could not be sent', ['notifications' => $notifications]);
         $this->assertSame(0, $this->execute(['notifications' => ['enabled' => false] + $notifications])->getStatusCode());
+    }
+
+    public function testRetryThatSucceedsReportsNoError(): void
+    {
+        $this->command->failures = ['no network'];
+        $notifications = ['channels' => ['email'], 'settings' => ['email' => self::EMAIL]];
+
+        // a mail would be reported here, because sending it fails
+        $tester = $this->execute(['notifications' => $notifications], ['--retry' => true]);
+
+        $this->assertSame(0, $tester->getStatusCode());
+        $this->assertSame([300], $this->command->waits);
+        $this->assertSame(2, $this->command->attempts);
+        $this->assertSame([
+            'NOTICE: zone: no network',
+            'NOTICE: Run failed, trying again in 5 minutes: no network',
+            'WARNING: leftover',
+        ], explode(PHP_EOL, trim($tester->getDisplay())));
+    }
+
+    public function testSecondFailureIsReported(): void
+    {
+        $this->command->failures = ['no network', 'still no network', 'never reached'];
+        $notifications = ['channels' => ['email'], 'settings' => ['email' => self::EMAIL]];
+
+        $tester = $this->execute(['notifications' => $notifications], ['--retry' => true]);
+
+        $this->assertSame(1, $tester->getStatusCode());
+        $this->assertSame(2, $this->command->attempts);
+        $this->assertStringContainsString('CRITICAL: still no network', $tester->getDisplay());
+        $this->assertStringContainsString('Notification failed', $tester->getDisplay());
+    }
+
+    public function testNoRetryAfterSuccessOrWithoutTheOption(): void
+    {
+        $this->assertStringContainsString('WARNING: leftover', $this->execute([], ['--retry' => true])->getDisplay());
+        $this->assertSame(1, $this->command->attempts);
+
+        $this->command->failures = ['no network'];
+        $this->assertFails('CRITICAL: no network', []);
+        $this->assertSame(2, $this->command->attempts);
+        $this->assertSame([], $this->command->waits);
     }
 
     public function testExampleSettingsAreValidJson(): void
