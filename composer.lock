@@ -4,7 +4,7 @@
     "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
     "This file is @generated automatically"
   ],
-  "content-hash": "5db821c29ccade17a7e5d9f6a9743d33",
+  "content-hash": "2caafc3c8c92c9b34b3b5bfaf9579cca",
   "packages": [
     {
       "name": "cloudflare/sdk",
@@ -3767,5 +3767,8 @@
     "php": ">=8.3"
   },
   "platform-dev": {},
+  "platform-overrides": {
+    "php": "8.3.0"
+  },
   "plugin-api-version": "2.9.0"
 }
