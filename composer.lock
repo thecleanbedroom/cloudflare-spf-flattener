@@ -4,7 +4,7 @@
     "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
     "This file is @generated automatically"
   ],
-  "content-hash": "584d0b4bf143d71b9007739d30c8f645",
+  "content-hash": "5db821c29ccade17a7e5d9f6a9743d33",
   "packages": [
     {
       "name": "cloudflare/sdk",
@@ -387,23 +387,26 @@
     },
     {
       "name": "midweste/spf-lib-flattener",
-      "version": "v0.1.0",
+      "version": "v0.2.0",
       "source": {
         "type": "git",
         "url": "https://github.com/thecleanbedroom/spf-lib-flattener.git",
-        "reference": "3adfd742d049546d480416b319797214f41ed299"
+        "reference": "a321dd9a09837b694c9d65c33b407a62b1551ea9"
       },
       "dist": {
         "type": "zip",
-        "url": "https://api.github.com/repos/thecleanbedroom/spf-lib-flattener/zipball/3adfd742d049546d480416b319797214f41ed299",
-        "reference": "3adfd742d049546d480416b319797214f41ed299",
+        "url": "https://api.github.com/repos/thecleanbedroom/spf-lib-flattener/zipball/a321dd9a09837b694c9d65c33b407a62b1551ea9",
+        "reference": "a321dd9a09837b694c9d65c33b407a62b1551ea9",
         "shasum": ""
       },
       "require": {
-        "mlocati/spf-lib": "^3.1"
+        "mlocati/spf-lib": "^3.1",
+        "php": ">=8.3"
       },
       "require-dev": {
-        "phpunit/phpunit": "^8.5"
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^12.5",
+        "squizlabs/php_codesniffer": "^4.0"
       },
       "type": "library",
       "autoload": {
@@ -424,17 +427,17 @@
         }
       ],
       "description": "A library to flatten SPF records",
-      "homepage": "https://github.com/midweste/spf-lib-flattener",
+      "homepage": "https://github.com/thecleanbedroom/spf-lib-flattener",
       "keywords": [
         "dns",
         "flattener",
         "spf"
       ],
       "support": {
-        "issues": "https://github.com/midweste/spf-lib-flattener/issues",
-        "source": "https://github.com/midweste/spf-lib-flattener/tree/v0.1.0"
+        "issues": "https://github.com/thecleanbedroom/spf-lib-flattener/issues",
+        "source": "https://github.com/thecleanbedroom/spf-lib-flattener/tree/v0.2.0"
       },
-      "time": "2026-12-28T15:50:50+00:00"
+      "time": "2026-12-28T18:57:05+00:00"
     },
     {
       "name": "mlocati/idna",
