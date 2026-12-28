@@ -4,7 +4,7 @@
 
 Run the tests with `composer test`. They use an in-memory stand-in for the Cloudflare API.
 
-Extension of the wonderful? SPF-LIB-FLATTENER by me (https://github.com/midweste/spf-lib-flattener) and SPF-LIB library by mlocati (https://github.com/mlocati/spf-lib)
+Extension of the wonderful? SPF-LIB-FLATTENER by me (https://github.com/thecleanbedroom/spf-lib-flattener) and SPF-LIB library by mlocati (https://github.com/mlocati/spf-lib)
 
 This PHP library allows you to:
 
