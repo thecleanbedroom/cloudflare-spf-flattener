@@ -19,7 +19,7 @@ class AccountFlattenerTest extends TestCase
 
     private function account(array $zones): AccountFlattener
     {
-        $flattener = new class('token', new CloudflareDns(FakeCloudflare::withZones(...$zones))) extends AccountFlattener {
+        $flattener = new class ('token', new CloudflareDns(FakeCloudflare::withZones(...$zones))) extends AccountFlattener {
             /** @var string[] */
             public $flattened = [];
 

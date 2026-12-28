@@ -32,11 +32,11 @@ class Email extends AbstractLogger
         'ssl' => PHPMailer::ENCRYPTION_SMTPS,
     ];
 
-    private $settings;
+    private array $settings;
     /** @var string[] levels of the collected messages */
-    private $levels = [];
+    private array $levels = [];
     /** @var string[] */
-    private $lines = [];
+    private array $lines = [];
 
     public function __construct(array $settings)
     {

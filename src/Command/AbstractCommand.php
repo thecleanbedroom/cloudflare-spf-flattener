@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CloudflareSpf\Command;
 
+use CloudflareSpf\CloudflareDns;
 use CloudflareSpf\Logger\Email;
 use CloudflareSpf\Logger\MultiOutput;
 use Psr\Log\LoggerInterface;
@@ -18,6 +19,17 @@ use Symfony\Component\Console\Output\OutputInterface;
 abstract class AbstractCommand extends Command
 {
     private const CHANNELS = ['email' => Email::class];
+
+    protected ?CloudflareDns $cloudflare;
+
+    /**
+     * @param CloudflareDns|null $cloudflare null to connect with the token from the settings
+     */
+    public function __construct(?CloudflareDns $cloudflare = null)
+    {
+        parent::__construct();
+        $this->cloudflare = $cloudflare;
+    }
 
     /**
      * @param array $settings decoded settings file
@@ -64,11 +76,12 @@ abstract class AbstractCommand extends Command
 
     private function loadSettings(string $path): array
     {
-        if (!is_readable($path)) {
+        $json = is_readable($path) ? file_get_contents($path) : false;
+        if ($json === false) {
             throw new RuntimeException('Settings JSON file is not readable or does not exist.');
         }
 
-        $settings = json_decode(file_get_contents($path), true);
+        $settings = json_decode($json, true);
         if (json_last_error() !== JSON_ERROR_NONE) {
             throw new RuntimeException('Error decoding JSON from settings file: ' . json_last_error_msg());
         }
@@ -86,6 +99,9 @@ abstract class AbstractCommand extends Command
     private function lock(string $settingsPath)
     {
         $file = fopen($settingsPath, 'r');
+        if ($file === false) {
+            throw new RuntimeException('Settings JSON file could not be opened for locking.');
+        }
         if (!flock($file, LOCK_EX | LOCK_NB)) {
             throw new RuntimeException('Another run with this settings file is still active.');
         }
@@ -138,7 +154,7 @@ abstract class AbstractCommand extends Command
         return $names;
     }
 
-    private function isName($name): bool
+    private function isName(mixed $name): bool
     {
         return is_string($name) && trim($name) !== '';
     }

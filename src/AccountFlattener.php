@@ -9,12 +9,15 @@ use CloudflareSpf\Traits\ChannelLogger;
 
 class AccountFlattener
 {
-    use CloudflareApi, ChannelLogger;
+    use CloudflareApi;
+    use ChannelLogger;
 
-    protected $apiToken;
-    protected $excluded = [];
-    protected $order = [];
-    private $dryRun = false;
+    protected string $apiToken;
+    /** @var string[] */
+    protected array $excluded = [];
+    /** @var string[] */
+    protected array $order = [];
+    private bool $dryRun = false;
 
     public function __construct(string $apiToken, ?CloudflareDns $cloudflare = null)
     {
@@ -56,6 +59,9 @@ class AccountFlattener
         return array_values($this->excluded);
     }
 
+    /**
+     * @return \stdClass with all zones of the account in "result"
+     */
     public function getZones(): object
     {
         return $this->cloudflare()->listZones();

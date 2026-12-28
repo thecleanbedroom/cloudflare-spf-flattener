@@ -15,9 +15,9 @@ class CloudflareDns
     private const ZONES_PER_PAGE = 50;
     private const RECORDS_PER_PAGE = 5000000;
 
-    private $adapter;
+    private Adapter $adapter;
     /** @var string[] zone ids by name */
-    private $zoneIds = [];
+    private array $zoneIds = [];
 
     public function __construct(Adapter $adapter)
     {
@@ -25,7 +25,7 @@ class CloudflareDns
     }
 
     /**
-     * @return object with all zones of the account in "result"
+     * @return \stdClass with all zones of the account in "result"
      */
     public function listZones(): object
     {
@@ -51,6 +51,9 @@ class CloudflareDns
         return $this->zoneIds[$zone];
     }
 
+    /**
+     * @return \stdClass with the records in "result"
+     */
     public function listRecords(string $zoneId, array $query): object
     {
         return $this->get($this->recordsUri($zoneId), $query + [
@@ -85,10 +88,10 @@ class CloudflareDns
         return 'zones/' . $zoneId . '/dns_records';
     }
 
-    private function get(string $uri, array $query): object
+    private function get(string $uri, array $query): \stdClass
     {
         $body = json_decode((string) $this->adapter->get($uri, $query)->getBody());
-        if (!isset($body->result, $body->result_info) || !is_array($body->result)) {
+        if (!$body instanceof \stdClass || !isset($body->result, $body->result_info) || !is_array($body->result)) {
             throw new SpfException('Unexpected response from the Cloudflare api for ' . $uri);
         }
         return $body;

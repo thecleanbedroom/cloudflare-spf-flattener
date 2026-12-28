@@ -10,9 +10,15 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class MultiOutput extends AbstractLogger
 {
-    private $outputs = [];
-    private $loggers = [];
+    /** @var OutputInterface[] */
+    private array $outputs;
+    /** @var LoggerInterface[] */
+    private array $loggers;
 
+    /**
+     * @param OutputInterface[] $outputs
+     * @param LoggerInterface[] $loggers
+     */
     public function __construct(array $outputs = [], array $loggers = [])
     {
         $this->outputs = $outputs;

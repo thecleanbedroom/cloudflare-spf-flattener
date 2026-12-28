@@ -6,13 +6,14 @@ namespace CloudflareSpf\Tests;
 
 use CloudflareSpf\Logger\Email;
 use PHPMailer\PHPMailer\PHPMailer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class EmailTest extends TestCase
 {
     private function email(array $settings = []): Email
     {
-        return new class($settings + [
+        return new class ($settings + [
             'log_level' => 'warning', 'host' => 'smtp.a.test', 'username' => 'u', 'password' => 'p', 'port' => 587,
             'ssl' => 'tls', 'from_email' => 'from@a.test', 'to_email' => 'to@a.test',
         ]) extends Email {
@@ -41,6 +42,17 @@ class EmailTest extends TestCase
         $this->assertSame('utf-8', $email->sent[0]->CharSet);
     }
 
+    public function testMessagesAreMailedOnlyOnce(): void
+    {
+        $email = $this->email();
+        $email->error('first');
+        $email->flush();
+        $email->error('second');
+        $email->flush();
+
+        $this->assertSame("ERROR: second\n", $email->sent[1]->Body);
+    }
+
     public function testNothingIsSentBelowTheLevel(): void
     {
         $email = $this->email();
@@ -51,7 +63,7 @@ class EmailTest extends TestCase
         $this->assertSame([], $email->sent);
     }
 
-    /** @dataProvider encryptions */
+    #[DataProvider('encryptions')]
     public function testEncryption(string $ssl, string $secure, bool $autoTls): void
     {
         $email = $this->email(['ssl' => $ssl]);
@@ -61,15 +73,43 @@ class EmailTest extends TestCase
         $this->assertSame([$secure, $autoTls], [$email->sent[0]->SMTPSecure, $email->sent[0]->SMTPAutoTLS]);
     }
 
-    public function encryptions(): array
+    public static function encryptions(): array
     {
         return ['none' => ['none', '', false], 'tls' => ['tls', 'tls', true], 'ssl' => ['ssl', 'ssl', true]];
     }
 
-    public function testLooselyMatchingSettingIsRejected(): void
+    public function testMailUsesTheConfiguredServerAndAddresses(): void
+    {
+        $email = $this->email(['host' => 'mail.b.test', 'username' => 'user', 'password' => 'secret', 'port' => 2525]);
+        $email->error('x');
+        $email->flush();
+
+        $mail = $email->sent[0];
+        $this->assertSame(
+            ['smtp', 'mail.b.test', true, 'user', 'secret', 2525],
+            [$mail->Mailer, $mail->Host, $mail->SMTPAuth, $mail->Username, $mail->Password, $mail->Port]
+        );
+        $this->assertSame('from@a.test', $mail->From);
+        $this->assertSame([['to@a.test', '']], $mail->getToAddresses());
+    }
+
+    #[DataProvider('invalidSettings')]
+    public function testInvalidSettingIsRejected(string $message, array $settings): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid setting: ssl');
-        $this->email(['ssl' => true]);
+        $this->expectExceptionMessage($message);
+        $this->email($settings);
+    }
+
+    public static function invalidSettings(): array
+    {
+        return [
+            'missing value' => ['Missing required setting: host', ['host' => '']],
+            'password is not text' => ['Invalid type for setting: password', ['password' => 12345]],
+            'port as text' => ['Invalid type for setting: port', ['port' => '587']],
+            'unknown level' => ['Invalid setting: log_level', ['log_level' => 'loud']],
+            'loosely matching encryption' => ['Invalid setting: ssl', ['ssl' => true]],
+            'bad address' => ['Invalid email format for setting: to_email', ['to_email' => 'nobody']],
+        ];
     }
 }

@@ -24,7 +24,7 @@ class AccountFlatten extends AbstractCommand
     protected function flatten(InputInterface $input, array $settings, LoggerInterface $logger): void
     {
         $zones = $settings['zones'] ?? [];
-        (new AccountFlattener($this->getApiToken($settings)))
+        (new AccountFlattener($this->getApiToken($settings), $this->cloudflare))
             ->setLogger($logger)
             ->setDryRun($input->getOption('dry-run'))
             ->setExcluded($this->getNames($zones, 'excluded'))

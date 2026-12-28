@@ -15,8 +15,7 @@ trait ChannelLogger
 {
     use LoggerTrait;
 
-    /** @var LoggerInterface|null */
-    protected $logger;
+    protected ?LoggerInterface $logger = null;
 
     public function setLogger(LoggerInterface $logger): self
     {
@@ -29,6 +28,10 @@ trait ChannelLogger
         return $this->logger ?? new NullLogger();
     }
 
+    /**
+     * @param mixed $level
+     * @param string $message
+     */
     public function log($level, $message, array $context = []): void
     {
         $this->logger()->log($level, $message, $context);

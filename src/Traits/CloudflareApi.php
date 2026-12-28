@@ -11,8 +11,7 @@ use CloudflareSpf\CloudflareDns;
 
 trait CloudflareApi
 {
-    /** @var CloudflareDns|null */
-    private $cloudflare;
+    private ?CloudflareDns $cloudflare = null;
 
     abstract protected function getApiToken(): string;
 

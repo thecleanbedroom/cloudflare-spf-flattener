@@ -14,7 +14,7 @@ class CloudflareDnsTest extends TestCase
 {
     public function testResponseThatIsNotJsonIsReportedWithItsEndpoint(): void
     {
-        $adapter = $this->createMock(Adapter::class);
+        $adapter = $this->createStub(Adapter::class);
         $adapter->method('get')->willReturn(new Response(200, [], '<html>'));
 
         $this->expectException(SpfException::class);

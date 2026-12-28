@@ -30,7 +30,7 @@ class ZoneFlatten extends AbstractCommand
             throw new RuntimeException('Invalid domain provided.');
         }
 
-        (new ZoneFlattener($domain, $this->getApiToken($settings)))
+        (new ZoneFlattener($domain, $this->getApiToken($settings), $this->cloudflare))
             ->setLogger($logger)
             ->setDryRun($input->getOption('dry-run'))
             ->flatten();

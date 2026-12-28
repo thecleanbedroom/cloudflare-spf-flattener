@@ -11,7 +11,8 @@ use SpfLibFlattener\SpfFlattener;
 
 class ZoneFlattener
 {
-    use CloudflareApi, ChannelLogger;
+    use CloudflareApi;
+    use ChannelLogger;
 
     private const SPF_VERSION = 'v=spf1';
     private const TTL = 60;
@@ -19,9 +20,9 @@ class ZoneFlattener
     // longest comment allowed by the api on all plans
     private const COMMENT_MAX_LENGTH = 100;
 
-    private $zone;
-    private $apiToken;
-    private $dryRun = false;
+    private string $zone;
+    private string $apiToken;
+    private bool $dryRun = false;
 
     public function __construct(string $zone, string $apiToken, ?CloudflareDns $cloudflare = null)
     {
@@ -62,11 +63,17 @@ class ZoneFlattener
         return $this->cloudflare()->zoneId($this->getZoneName());
     }
 
+    /**
+     * @return \stdClass with the records in "result"
+     */
     public function getDnsRecordsByType(string $type): object
     {
         return $this->cloudflare()->listRecords($this->getZoneId(), ['type' => $type]);
     }
 
+    /**
+     * @return \stdClass with the records in "result"
+     */
     public function getDnsTxtRecords(): object
     {
         return $this->getDnsRecordsByType('TXT');
@@ -75,7 +82,7 @@ class ZoneFlattener
     /**
      * Find the TXT records at a name whose value starts with the given version, ignoring all other TXT records
      *
-     * @return object[]
+     * @return \stdClass[]
      */
     private function findTxtRecords(string $name, string $version): array
     {
@@ -87,12 +94,12 @@ class ZoneFlattener
 
         // the api can only filter on "contains", so a record that just mentions the version has to be dropped here
         $startsWithVersion = '/^' . preg_quote($version, '/') . '(\s|$)/i';
-        return array_values(array_filter($records, function (object $record) use ($startsWithVersion): bool {
+        return array_values(array_filter($records, function (\stdClass $record) use ($startsWithVersion): bool {
             return preg_match($startsWithVersion, $this->txtRemoveQuotes($record->content)) === 1;
         }));
     }
 
-    private function findTxtRecord(string $name, string $version): ?object
+    private function findTxtRecord(string $name, string $version): ?\stdClass
     {
         $records = $this->findTxtRecords($name, $version);
         if (count($records) > 1) {
