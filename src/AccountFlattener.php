@@ -47,7 +47,7 @@ class AccountFlattener
 
     public function addExcluded(string $excluded): self
     {
-        $this->excluded[] = $this->normalizeZoneName($excluded);
+        $this->excluded[] = ZoneFlattener::normalizeZoneName($excluded);
         return $this;
     }
 
@@ -61,11 +61,6 @@ class AccountFlattener
         return $this->cloudflare()->listZones();
     }
 
-    private function normalizeZoneName(string $zone): string
-    {
-        return strtolower(trim($zone));
-    }
-
     public function setOrder(array $order): self
     {
         $this->order = [];
@@ -77,7 +72,7 @@ class AccountFlattener
 
     public function addOrder(string $order): self
     {
-        $this->order[] = $this->normalizeZoneName($order);
+        $this->order[] = ZoneFlattener::normalizeZoneName($order);
         return $this;
     }
 

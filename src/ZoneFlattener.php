@@ -26,8 +26,16 @@ class ZoneFlattener
     public function __construct(string $zone, string $apiToken, ?CloudflareDns $cloudflare = null)
     {
         $this->cloudflare = $cloudflare;
-        $this->zone = $zone;
+        $this->zone = self::normalizeZoneName($zone);
         $this->apiToken = $apiToken;
+    }
+
+    /**
+     * Record names and contents are built from the zone name, so another letter case would change correct records
+     */
+    public static function normalizeZoneName(string $zone): string
+    {
+        return strtolower(trim($zone));
     }
 
     /**

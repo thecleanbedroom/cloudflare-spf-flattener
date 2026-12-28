@@ -178,6 +178,18 @@ class ZoneFlattenerTest extends TestCase
         $this->assertSame(1, $this->api->zoneLookups);
     }
 
+    public function testLetterCaseOfTheZoneDoesNotChangeCorrectRecords(): void
+    {
+        $this->api->addTxt('a.com', 'v=spfmaster ip4:1.2.3.4 -all');
+        $this->api->addTxt('a.com', 'v=spf1 include:spf1.a.com -all');
+        $this->api->addTxt('spf1.a.com', 'v=spf1 ip4:1.2.3.4');
+
+        $results = (new ZoneFlattener(' A.com ', 'token', new CloudflareDns($this->api)))->flatten();
+
+        $this->assertSame(['spf1.a.com' => true, 'a.com' => true], $results);
+        $this->assertSame([], $this->api->writes);
+    }
+
     public function testRejectedChangesAreReported(): void
     {
         $this->api->addTxt('a.com', 'v=spfmaster ip4:1.2.3.4 -all');
