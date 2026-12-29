@@ -35,7 +35,7 @@ class MultiOutput extends AbstractLogger
         $this->loggers[] = $logger;
     }
 
-    public function log($level, $message, array $context = []): void
+    public function log($level, string|\Stringable $message, array $context = []): void
     {
         // Output to all outputs
         foreach ($this->outputs as $output) {

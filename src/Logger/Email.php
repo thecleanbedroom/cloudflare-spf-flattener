@@ -44,7 +44,7 @@ class Email extends AbstractLogger
         $this->settings = $settings;
     }
 
-    public function log($level, $message, array $context = []): void
+    public function log($level, string|\Stringable $message, array $context = []): void
     {
         $this->levels[] = $level;
         $this->lines[] = LogLine::format($level, (string) $message, $context);
