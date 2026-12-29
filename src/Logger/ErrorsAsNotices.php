@@ -22,7 +22,7 @@ class ErrorsAsNotices extends AbstractLogger
         $this->logger = $logger;
     }
 
-    public function log($level, $message, array $context = []): void
+    public function log($level, string|\Stringable $message, array $context = []): void
     {
         $this->logger->log(in_array($level, self::ERRORS, true) ? LogLevel::NOTICE : $level, $message, $context);
     }

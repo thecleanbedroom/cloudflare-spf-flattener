@@ -6,12 +6,12 @@ namespace CloudflareSpf\Command;
 
 use CloudflareSpf\AccountFlattener;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 
+#[AsCommand(name: 'account:flatten')]
 class AccountFlatten extends AbstractCommand
 {
-    protected static $defaultName = 'account:flatten';
-
     protected function configure(): void
     {
         parent::configure();

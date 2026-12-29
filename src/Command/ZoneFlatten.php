@@ -6,13 +6,13 @@ namespace CloudflareSpf\Command;
 
 use CloudflareSpf\ZoneFlattener;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\Console\Input\{InputArgument, InputInterface};
 
+#[AsCommand(name: 'zone:flatten')]
 class ZoneFlatten extends AbstractCommand
 {
-    protected static $defaultName = 'zone:flatten';
-
     protected function configure(): void
     {
         parent::configure();
